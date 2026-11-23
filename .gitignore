@@ -11,3 +11,8 @@ test/sim_build
 test/__pycache__/
 test/results.xml
 test/gate_level_netlist.v
+
+# per-module unit test outputs
+test/*/sim_build
+test/*/results.xml
+test/*/__pycache__/
