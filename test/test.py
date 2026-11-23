@@ -56,6 +56,7 @@ async def matmul(dut, A, W):
         await command(dut, LOAD_W0, W[k][0])
         await command(dut, LOAD_W1, W[k][1])
         await command(dut, STEP)
+    await ClockCycles(dut.clk, 40)   # let the last wave finish (bit-serial needs a few beats)
     return [[await read_pe(dut, 0), await read_pe(dut, 1)],
             [await read_pe(dut, 2), await read_pe(dut, 3)]]
 

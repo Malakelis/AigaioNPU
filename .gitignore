@@ -16,3 +16,4 @@ test/gate_level_netlist.v
 test/*/sim_build
 test/*/results.xml
 test/*/__pycache__/
+GDS_logs/

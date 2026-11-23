@@ -48,6 +48,11 @@ module aigaio_array (
   wire              v_00_01;    // valid:      PE00 -> PE01 (right)
   wire              v_10_11;    // valid:      PE10 -> PE11 (right)
 
+  // Outputs on the right/bottom edges go nowhere (no neighbor).
+  // Connecting them to named wires keeps the linter quiet.
+  wire signed [7:0] a_01_unused, a_11_unused, w_10_unused, w_11_unused;
+  wire              v_01_unused, v_11_unused;
+
   // ---------------------------------------------------------------
   // PE00: top-left. Gets a0 from the left edge, w0 from the top edge.
   // (done as an example)
@@ -76,8 +81,8 @@ module aigaio_array (
       .valid_in  (v_00_01),     // from PE00 (travels with the activation)
       .a_in      (a_00_01),     // from PE00
       .w_in      (w1_in),       // top edge, column 1
-      .valid_out (),            // nothing to the right
-      .a_out     (),            // nothing to the right
+      .valid_out (v_01_unused), // nothing to the right
+      .a_out     (a_01_unused), // nothing to the right
       .w_out     (w_01_11),     // down to PE11
       .acc       (acc01)
   );
@@ -95,7 +100,7 @@ module aigaio_array (
       .w_in      (w_00_10),     // from PE00
       .valid_out (v_10_11),     // right to PE11
       .a_out     (a_10_11),     // right to PE11
-      .w_out     (),            // nothing below
+      .w_out     (w_10_unused), // nothing below
       .acc       (acc10)
   );
 
@@ -110,10 +115,13 @@ module aigaio_array (
       .valid_in  (v_10_11),     // from PE10
       .a_in      (a_10_11),     // from PE10
       .w_in      (w_01_11),     // from PE01
-      .valid_out (),
-      .a_out     (),
-      .w_out     (),
+      .valid_out (v_11_unused), // nothing to the right
+      .a_out     (a_11_unused), // nothing to the right
+      .w_out     (w_11_unused), // nothing below
       .acc       (acc11)
   );
+
+  wire _unused = &{1'b0, a_01_unused, a_11_unused, w_10_unused, w_11_unused,
+                   v_01_unused, v_11_unused};
 
 endmodule
