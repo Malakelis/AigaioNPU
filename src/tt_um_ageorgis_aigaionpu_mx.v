@@ -17,14 +17,14 @@
  *   uo_out[7:0]  the selected result byte
  *
  * COMMANDS (uio_in[2:0])
- *   0 LOAD_A0  ui_in -> activation for row 0      (MXINT8 element)
+ *   0 LOAD_A0  ui_in -> activation for row 0      (INT8/MXINT8 element, or INT4 in ui_in[3:0])
  *   1 LOAD_A1  ui_in -> activation for row 1
  *   2 LOAD_W0  ui_in -> weight for column 0
  *   3 LOAD_W1  ui_in -> weight for column 1
  *   4 STEP     push a0, a1, w0, w1 (and their offsets) into the array.
  *              Leave at least 16 clocks between STEPs (8 in INT4 mode).
  *   5 CLEAR    zero all four accumulators; ui_in[0] = precision (0 = INT8, 1 = INT4 activations)
- *   6 SELECT   ui_in[1:0] = which PE, ui_in[3:2] = which byte (0..3) of its 32-bit result
+ *   6 SELECT   ui_in[1:0] = which PE, ui_in[3:2] = which byte (0..3) of its result (28 bits, sign-extended to 32)
  *   7 LOAD_SH  ui_in[1:0] = a0 offset, [3:2] = a1 offset, [5:4] = w0 offset, [7:6] = w1 offset
  *              (offset = block exponent - reference exponent, 0..3; only needs
  *               re-sending when a new MX block starts, i.e. every 32 STEPs)

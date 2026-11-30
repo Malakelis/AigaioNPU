@@ -31,7 +31,7 @@ module aigaio_pe_mx #(
     input  wire                    valid_in,   // a_in/w_in hold real data
     input  wire signed [7:0]       a_in,       // INT8 or INT4 activation, from the left
     input  wire [1:0]              a_sh_in,    // its block-exponent offset, from the left
-    input  wire signed [7:0]       w_in,       // weight (MXINT8 element), from above
+    input  wire signed [7:0]       w_in,       // INT8 / MXINT8 weight, from above
     input  wire [1:0]              w_sh_in,    // its block-exponent offset, from above
     output wire                    valid_out,
     output wire signed [7:0]       a_out,
