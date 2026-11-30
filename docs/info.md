@@ -2,8 +2,6 @@
 This file is used to generate your project datasheet.
 -->
 
-Αιγαίο (Aigaio) is Greek for the Aegean Sea. Computation moves through the systolic array in diagonal waves.
-
 ## How it works
 
 AigaioNPU is a 2x2 output-stationary systolic array for signed INT8 matrix multiplication and
