@@ -49,10 +49,11 @@ This is the usual block-floating-point flow: integer multiply, apply 2^(EA+EB), 
 | Bit-serial INT8 | 16,980 µm² | 59.2% | Passed |
 | Initial MXINT8 | 24,950 µm² | 87.3% | Detailed placement failed |
 | Optimized MXINT8 (before INT4 mode) | 22,289 µm² | 78.0% | Passed (GDS, precheck, gate-level tests) |
+| Final: MXINT8 + INT4 activations | 22,767 µm² | 79.5% | Passed (GDS, precheck, gate-level tests) |
 
 The first MXINT8 implementation used 32-bit accumulators and separate add and subtract paths.
 Negating the weight before shifting let each PE use a single accumulator adder, and reducing the
-accumulator to 28 bits brought utilization down to 78%.
+accumulator to 28 bits brought utilization down to 78%. Adding INT4 activation mode afterwards cost about 2% more area (79.5%).
 
 ## INT4 activations
 `CLEAR` with `ui[0] = 1` makes each beat 4 clocks, with bit 3 of the activation as the sign bit
