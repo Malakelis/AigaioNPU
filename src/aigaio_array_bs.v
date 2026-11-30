@@ -40,7 +40,7 @@ module aigaio_array_bs (
 );
 
   // ---------------------------------------------------------------
-  // Wires BETWEEN PEs (the systolic links)
+  // Inter-PE connections
   // name = what it carries + from_to
   // ---------------------------------------------------------------
   wire signed [7:0] a_00_01;    // activation: PE00 -> PE01 (right)
@@ -57,7 +57,6 @@ module aigaio_array_bs (
 
   // ---------------------------------------------------------------
   // PE00: top-left. Gets a0 from the left edge, w0 from the top edge.
-  // (done as an example)
   // ---------------------------------------------------------------
   aigaio_pe_bs pe00 (
       .clk       (clk),

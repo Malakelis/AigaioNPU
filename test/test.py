@@ -39,12 +39,12 @@ async def command(dut, cmd, data=0):
 
 
 async def read_pe(dut, pe):
-    """Read one PE's 21-bit result as 3 bytes through uo_out."""
+    """Read one PE's result as 4 bytes through uo_out (28-bit accumulator, sign-extended to 32)."""
     value = 0
-    for byte in range(3):
+    for byte in range(4):
         await command(dut, SELECT, (byte << 2) | pe)
         value |= int(dut.uo_out.value) << (8 * byte)
-    return to_signed(value, 24)
+    return to_signed(value, 32)
 
 
 async def matmul(dut, A, W):
@@ -76,7 +76,7 @@ async def simple_2x2(dut):
 
 @cocotb.test()
 async def negative_numbers(dut):
-    """Results below zero must come back correctly through the 3 output bytes."""
+    """Results below zero must come back correctly through the 4 output bytes."""
     await setup(dut)
     A = [[-128, 127], [-1, 5]]
     W = [[127, -128], [-7, 3]]

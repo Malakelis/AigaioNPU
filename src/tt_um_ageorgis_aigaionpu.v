@@ -70,7 +70,7 @@ module tt_um_ageorgis_aigaionpu (
       go_prev  <= go_sync2;
     end
   end
-  wire go = go_sync2 & ~go_prev;   // high for exactly 1 clock per press
+  wire go = go_sync2 & ~go_prev;   // one-cycle pulse on each GO rising edge
 
   // ---------------------------------------------------------------
   // 2) Command decoder + holding registers

@@ -3,10 +3,10 @@
  * Copyright (c) 2026 Anthony Georgis
  * SPDX-License-Identifier: Apache-2.0
  *
- * Same job as aigaio_pe.v (acc += a * w), but WITHOUT a multiplier.
+ * Bit-serial INT8 multiply-accumulate (acc += a * w) without a dedicated multiplier.
  * One multiply takes a "beat" of 8 clocks. bit_idx (0..7) is shared by all PEs.
  *
- * Each clock, look at ONE bit of a:
+ * Process one activation bit per clock:
  *     if a[i] == 1:  acc += w << i
  * Bit 7 is the sign bit of a two's-complement number (worth -128), so on
  * bit 7 we SUBTRACT instead of add. After 8 clocks, acc has gained exactly a*w.
