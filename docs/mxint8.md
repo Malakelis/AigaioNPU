@@ -25,7 +25,7 @@ This is the usual block-floating-point flow: integer multiply, apply 2^(EA+EB), 
 
 ## Why offsets, not full 8-bit exponents
 - Fewer wires: each operand carries 2 extra bits through the array instead of 8, and the accumulator is 28 bits instead of ~290 (a full E8M0 range in fixed point).
-- Each operand supports four consecutive exponent values using 2-bit offsets (EA − refA ≤ 3). Blocks that fall below this range are requantized by the host to fit the window. This saves hardware at the cost of some precision for the smaller blocks. In INT8 mode (all offsets 0) nothing changes.
+- Each operand supports four consecutive exponent values using 2-bit offsets (0 ≤ EA − refA ≤ 3). Blocks that fall below this range are requantized by the host to fit the window. This saves hardware at the cost of some precision for the smaller blocks. In INT8 mode (all offsets 0) nothing changes.
 
 **Accumulator width:** with both offsets at 3, the largest product is (-128 × -128) × 2^6 = 2^20. A signed 28-bit accumulator can hold 127 such products without overflowing; the 128th would reach 2^27, one above the maximum 2^27 − 1. That is about four worst-case 32-element blocks.
 

@@ -47,6 +47,8 @@ Timing rules for the host:
   changing precision.
 - Put the data on `ui` before raising GO and keep it there for a few clocks: GO passes through a
   2-flop synchronizer, so the command is executed 2-3 clocks after GO rises.
+- CLEAR resets the accumulators and selects the precision, but keeps the previous exponent offsets.
+  Send LOAD_SH with `ui` = 0 when going back to plain INT8 or INT4 without scaling.
 - After reset all offsets are 0 and the precision is INT8, so the chip behaves as a plain INT8 array.
 - In INT4 mode only `ui[3:0]` of each activation is used (signed, -8..7). Weights are always INT8.
 
