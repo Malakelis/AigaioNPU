@@ -75,8 +75,8 @@ module aigaio_pe_mx #(
   wire [3:0] shamt = {1'b0, bit_idx} + {2'b00, a_sh_q} + {2'b00, w_sh_q};
 
   // The last activation bit is negative in two's complement: bit 7 for INT8, bit 3 for INT4.
-  // Instead of building acc+x and acc-x (two wide adders), negate the 9-bit weight before
-  // shifting (9 bits, since -(-128) = +128) so both cases use the same accumulator adder.
+  // Negate the sign-extended weight before shifting instead of using separate add and
+  // subtract paths. Nine bits are needed because -(-128) = +128.
   wire signed [8:0] w_ext = w_q;
   wire signed [8:0] w_eff = last_bit ? -w_ext : w_ext;
 

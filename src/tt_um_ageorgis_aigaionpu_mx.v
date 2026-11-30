@@ -4,11 +4,13 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * 2x2 bit-serial systolic array with MXINT8 block scaling
- * and selectable INT8/INT4 activation precision. On top of plain INT8:
- *   - command 7 LOAD_SH: the four MX block-exponent offsets (2 bits each)
- *   - results are 28-bit accumulators, sign-extended to 32 bits (4 bytes) on readout
- *   - CLEAR ui_in[0] picks the activation precision for the next job: 0 = INT8, 1 = INT4
- * After reset every offset is 0 and the precision is INT8, so the chip behaves exactly like plain INT8.
+ * and selectable INT8/INT4 activation precision.
+ *
+ * LOAD_SH provides four 2-bit block-exponent offsets.
+ * CLEAR selects the activation precision for each job (ui_in[0]: 0 = INT8, 1 = INT4).
+ * Results use 28-bit accumulators, sign-extended to 32 bits (4 bytes) on readout.
+ *
+ * After reset, all offsets are zero and the precision is INT8.
  *
  * PINS
  *   ui_in[7:0]   data byte going in

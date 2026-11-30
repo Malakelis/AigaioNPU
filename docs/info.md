@@ -8,7 +8,7 @@ AigaioNPU is a 2x2 output-stationary systolic array for signed INT8 matrix multi
 MXINT8 block scaling. It also supports INT4 activations with INT8 weights.
 
 Each processing element (PE) uses bit-serial shift-and-add multiplication and stores its result
-in a 28-bit accumulator. INT8 takes 8 clocks per beat, INT4 activations take 4.
+in a 28-bit accumulator. INT8 uses 8 clocks per beat; INT4 uses 4.
 
 Activations move right, weights move down, and the staggered timing creates diagonal waves of
 computation. For MXINT8, each operand also carries a 2-bit block-exponent offset that sets how

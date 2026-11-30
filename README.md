@@ -4,19 +4,18 @@
 
 Αιγαίο (Aigaio) is Greek for the Aegean Sea. Computation moves through the systolic array in diagonal waves.
 
-AigaioNPU is a 2x2 output-stationary systolic-array AI accelerator for Tiny Tapeout, written in Verilog for SkyWater SKY130. It supports signed INT8 matrix multiplication, MXINT8 block scaling, and INT4 activations with INT8 weights. The design fits within Tiny Tapeout's 1x2 tile footprint.
+AigaioNPU is a 2x2 output-stationary systolic-array AI accelerator for Tiny Tapeout, written in Verilog and implemented in SKY130 CMOS. It supports signed INT8 matrix multiplication, MXINT8 block scaling, and INT4 activations with INT8 weights. The design fits in two Tiny Tapeout tiles (1x2).
 
 ## Architecture
 
 ```
-             W0              W1
-              |               |
-              v               v
-A0 ----->  [PE00] --a-->   [PE01]
-              |               |
-              w               w
-              v               v
-A1 ----->  [PE10] --a-->   [PE11]
+          W0                  W1
+          ↓                   ↓
+A0 →  [ PE00 ] ──── a ───→ [ PE01 ]
+          │                   │
+          │ w                 │ w
+          ↓                   ↓
+A1 →  [ PE10 ] ──── a ───→ [ PE11 ]
 ```
 
 Activations move right, weights move down, and each processing element (PE) keeps its own 28-bit accumulator.
