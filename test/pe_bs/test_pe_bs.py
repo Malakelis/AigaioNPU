@@ -70,7 +70,7 @@ async def worst_case_32(dut):
 async def random_dots(dut):
     """30 random 32-long dot products checked against Python."""
     await setup(dut)
-    rng = random.Random(284)
+    rng = random.Random(2026)
     for _ in range(30):
         a = [rng.randint(-128, 127) for _ in range(32)]
         w = [rng.randint(-128, 127) for _ in range(32)]

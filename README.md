@@ -1,42 +1,32 @@
-![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
+[![GDS](https://github.com/Malakelis/AigaioNPU/actions/workflows/gds.yaml/badge.svg)](https://github.com/Malakelis/AigaioNPU/actions/workflows/gds.yaml) [![Tests](https://github.com/Malakelis/AigaioNPU/actions/workflows/test.yaml/badge.svg)](https://github.com/Malakelis/AigaioNPU/actions/workflows/test.yaml) [![Docs](https://github.com/Malakelis/AigaioNPU/actions/workflows/docs.yaml/badge.svg)](https://github.com/Malakelis/AigaioNPU/actions/workflows/docs.yaml)
 
-# Tiny Tapeout Verilog Project Template
+# AigaioNPU
 
-- [Read the documentation for project](docs/info.md)
+Αιγαίο (Aigaio) is Greek for the Aegean Sea. Computation moves through the systolic array in diagonal waves.
 
-## What is Tiny Tapeout?
+AigaioNPU is a 2x2 output-stationary systolic-array AI accelerator for Tiny Tapeout, written in Verilog for SkyWater SKY130. It supports signed INT8 matrix multiplication, MXINT8 block scaling, and INT4 activations with INT8 weights. The design fits within Tiny Tapeout's 1x2 tile footprint.
 
-Tiny Tapeout is an educational project that aims to make it easier and cheaper than ever to get your digital and analog designs manufactured on a real chip.
+## Architecture
 
-To learn more and get started, visit https://tinytapeout.com.
+```
+             W0              W1
+              |               |
+              v               v
+A0 ----->  [PE00] --a-->   [PE01]
+              |               |
+              w               w
+              v               v
+A1 ----->  [PE10] --a-->   [PE11]
+```
 
-## Set up your Verilog project
+Activations move right, weights move down, and each processing element (PE) keeps its own 28-bit accumulator.
 
-1. Add your Verilog files to the `src` folder.
-2. Edit the [info.yaml](info.yaml) and update information about your project, paying special attention to the `source_files` and `top_module` properties. If you are upgrading an existing Tiny Tapeout project, check out our [online info.yaml migration tool](https://tinytapeout.github.io/tt-yaml-upgrade-tool/).
-3. Edit [docs/info.md](docs/info.md) and add a description of your project.
-4. Adapt the testbench to your design. See [test/README.md](test/README.md) for more information.
+The PEs use bit-serial shift-and-add multiplication instead of full multipliers. This cut cell area by 42% in the original INT8 design (29,387 → 16,980 µm²).
 
-The GitHub action will automatically build the ASIC files using [LibreLane](https://www.zerotoasiccourse.com/terminology/librelane/).
+Each PE processes an INT8 activation in 8 clocks, or an INT4 activation in 4. For MXINT8, each operand carries a 2-bit block-exponent offset that shifts its product before accumulation.
 
-## Enable GitHub actions to build the results page
+## Documentation
 
-- [Enabling GitHub Pages](https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part)
-
-## Resources
-
-- [FAQ](https://tinytapeout.com/faq/)
-- [Digital design lessons](https://tinytapeout.com/digital_design/)
-- [Learn how semiconductors work](https://tinytapeout.com/siliwiz/)
-- [Join the community](https://tinytapeout.com/discord)
-- [Build your design locally](https://www.tinytapeout.com/guides/local-hardening/)
-
-## What next?
-
-- [Submit your design to the next shuttle](https://app.tinytapeout.com/).
-- Edit [this README](README.md) and explain your design, how it works, and how to test it.
-- Share your project on your social network of choice:
-  - LinkedIn [#tinytapeout](https://www.linkedin.com/search/results/content/?keywords=%23tinytapeout) [@TinyTapeout](https://www.linkedin.com/company/100708654/)
-  - Mastodon [#tinytapeout](https://chaos.social/tags/tinytapeout) [@matthewvenn](https://chaos.social/@matthewvenn)
-  - X (formerly Twitter) [#tinytapeout](https://twitter.com/hashtag/tinytapeout) [@tinytapeout](https://twitter.com/tinytapeout)
-  - Bluesky [@tinytapeout.com](https://bsky.app/profile/tinytapeout.com)
+- [Datasheet: interface, commands, and how to test](docs/info.md)
+- [MXINT8 design notes](docs/mxint8.md)
+- [Testing](test/README.md)

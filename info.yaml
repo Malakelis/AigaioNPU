@@ -3,7 +3,7 @@ project:
   title:        "AigaioNPU"      # Project title
   author:       "Anthony Georgis"      # Your name
   discord:      "malakelis"      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  "2x2 INT8 bit-serial systolic array neural network accelerator"      # One line description of what your project does
+  description:  "2x2 bit-serial MXINT8/INT8/INT4 systolic-array accelerator"      # One line description of what your project does
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
   clock_hz:     50000000       # Clock frequency in Hz (or 0 if not applicable)
 
@@ -17,9 +17,9 @@ project:
   # Source files must be in ./src and you must list each source file separately, one per line.
   # Don't forget to also update `PROJECT_SOURCES` in test/Makefile.
   source_files:
-    - "aigaio_pe_bs.v"
-    - "aigaio_array_bs.v"
-    - "tt_um_ageorgis_aigaionpu_bs.v"
+    - "aigaio_pe_mx.v"
+    - "aigaio_array_mx.v"
+    - "tt_um_ageorgis_aigaionpu_mx.v"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
