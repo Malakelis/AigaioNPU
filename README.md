@@ -9,13 +9,13 @@ AigaioNPU is a 2x2 output-stationary systolic-array AI accelerator for Tiny Tape
 ## Architecture
 
 ```
-          W0                  W1
-          ↓                   ↓
-A0 →  [ PE00 ] ──── a ───→ [ PE01 ]
-          │                   │
-          │ w                 │ w
-          ↓                   ↓
-A1 →  [ PE10 ] ──── a ───→ [ PE11 ]
+         W0            W1
+         |             |
+         v             v
+A0 --> [PE00] --a--> [PE01]
+         |w            |w
+         v             v
+A1 --> [PE10] --a--> [PE11]
 ```
 
 Activations move right, weights move down, and each processing element (PE) keeps its own 28-bit accumulator.
