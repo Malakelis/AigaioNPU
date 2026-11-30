@@ -51,13 +51,12 @@ module aigaio_array_bs (
   wire              v_10_11;    // valid:      PE10 -> PE11 (right)
 
   // Outputs on the right/bottom edges go nowhere (no neighbor).
-  // Connecting them to named wires keeps the linter quiet.
+  // Connecting them to named wires to tell the linter these signals are intentionally unused.
   wire signed [7:0] a_01_unused, a_11_unused, w_10_unused, w_11_unused;
   wire              v_01_unused, v_11_unused;
 
   // ---------------------------------------------------------------
   // PE00: top-left. Gets a0 from the left edge, w0 from the top edge.
-  // (done as an example)
   // ---------------------------------------------------------------
   aigaio_pe_bs pe00 (
       .clk       (clk),
@@ -75,7 +74,7 @@ module aigaio_array_bs (
 
   // ---------------------------------------------------------------
   // PE01: top-right. Activation comes from PE00, weight from the top edge.
-  // Nothing to its right, so a_out/valid_out stay unconnected.
+  // Nothing to its right, so a_out/valid_out go nowhere.
   // ---------------------------------------------------------------
   aigaio_pe_bs pe01 (
       .clk       (clk),
@@ -93,7 +92,7 @@ module aigaio_array_bs (
 
   // ---------------------------------------------------------------
   // PE10: bottom-left. Activation from the left edge, weight from PE00.
-  // Nothing below it, so w_out stays unconnected.
+  // Nothing below it, so w_out goes nowhere.
   // ---------------------------------------------------------------
   aigaio_pe_bs pe10 (
       .clk       (clk),

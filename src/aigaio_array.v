@@ -55,7 +55,6 @@ module aigaio_array (
 
   // ---------------------------------------------------------------
   // PE00: top-left. Gets a0 from the left edge, w0 from the top edge.
-  // (done as an example)
   // ---------------------------------------------------------------
   aigaio_pe pe00 (
       .clk       (clk),
@@ -72,7 +71,7 @@ module aigaio_array (
 
   // ---------------------------------------------------------------
   // PE01: top-right. Activation comes from PE00, weight from the top edge.
-  // Nothing to its right, so a_out/valid_out stay unconnected.
+  // Nothing to its right, so a_out/valid_out go nowhere.
   // ---------------------------------------------------------------
   aigaio_pe pe01 (
       .clk       (clk),
@@ -89,7 +88,7 @@ module aigaio_array (
 
   // ---------------------------------------------------------------
   // PE10: bottom-left. Activation from the left edge, weight from PE00.
-  // Nothing below it, so w_out stays unconnected.
+  // Nothing below it, so w_out goes nowhere.
   // ---------------------------------------------------------------
   aigaio_pe pe10 (
       .clk       (clk),
