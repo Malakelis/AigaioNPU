@@ -25,7 +25,8 @@ module aigaio_core_ihp #(
     output wire                    busy,
     output wire                    done,
 
-    output wire signed [ACC_W-1:0] acc00, acc01, acc10, acc11
+    // Two's complement. Not declared signed: OpenROAD can't read signed ports in a netlist.
+    output wire [ACC_W-1:0]        acc00, acc01, acc10, acc11
 );
 
   wire        word_valid, word_ready;
