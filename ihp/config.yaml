@@ -51,3 +51,8 @@ PDN_MACRO_CONNECTIONS:
   - "fifo.u_sram VPWR VGND VDDARRAY! VSS!"
 PDN_CFG: dir::pdn_cfg.tcl
 PDN_VPITCH: 30       # at least two VPWR/VGND pairs over the 75 um wide SRAM
+
+# Magic reports 49,570 errors inside IHP's SRAM (see IHP-Open-PDK issue 794), so its DRC sees
+# only the SRAM's outline. KLayout's DRC still checks the full layout. See README.md.
+MAGIC_DRC_MAGLEFS:
+  - dir::maglef/RM_IHPSG13_2P_64x32_c2.mag

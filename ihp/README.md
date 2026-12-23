@@ -33,3 +33,23 @@ make
 
 The [ihp workflow](../.github/workflows/ihp.yaml) runs both and uploads the layout and its
 DRC and LVS reports.
+
+## DRC and the SRAM
+
+| Check | Our logic, routing and power grid | Inside IHP's SRAM |
+|---|---|---|
+| KLayout, with IHP's main rule set | checked | checked |
+| Magic | checked | **not checked** |
+
+With the full SRAM loaded, Magic reports 49,570 errors, all of them inside the SRAM and none
+in our layout ([run](https://github.com/Malakelis/AigaioNPU/actions/runs/51420564912)). IHP tracked
+Magic's SRAM errors in [IHP-Open-PDK issue 794](https://github.com/IHP-GmbH/IHP-Open-PDK/issues/794).
+KLayout finds no errors in the same layout, SRAM included.
+
+So Magic's DRC loads [an outline of the SRAM](maglef/RM_IHPSG13_2P_64x32_c2.mag) instead: its pins,
+power straps and blockages, taken from IHP's LEF. The layout itself still contains the real SRAM.
+To rebuild the outline from the LEF in the PDK:
+
+```
+python3 ihp/make_sram_outline.py RM_IHPSG13_2P_64x32_c2.lef ihp/maglef/RM_IHPSG13_2P_64x32_c2.mag
+```
