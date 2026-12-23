@@ -36,20 +36,17 @@ DRC and LVS reports.
 
 ## DRC and the SRAM
 
-| Check | Our logic, routing and power grid | Inside IHP's SRAM |
-|---|---|---|
-| KLayout, with IHP's main rule set | checked | checked |
-| Magic | checked | **not checked** |
+Both tools check the full layout, SRAM included.
 
-With the full SRAM loaded, Magic reports 49,570 errors, all of them inside the SRAM and none
-in our layout ([run](https://github.com/Malakelis/AigaioNPU/actions/runs/51420564912)). IHP tracked
-Magic's SRAM errors in [IHP-Open-PDK issue 794](https://github.com/IHP-GmbH/IHP-Open-PDK/issues/794).
-KLayout finds no errors in the same layout, SRAM included.
-
-So Magic's DRC loads [an outline of the SRAM](maglef/RM_IHPSG13_2P_64x32_c2.mag) instead: its pins,
-power straps and blockages, taken from IHP's LEF. The layout itself still contains the real SRAM.
-To rebuild the outline from the LEF in the PDK:
+- **KLayout**, with IHP's main rule set, must find no errors.
+- **Magic** must find no errors in our layout. IHP's Magic rules still report about 33,000
+  known errors of three kinds inside the unmodified SRAM, nearly all of them one Via1 rule. [check_magic_drc.py](check_magic_drc.py) lists and counts those, and
+  fails on anything else:
 
 ```
-python3 ihp/make_sram_outline.py RM_IHPSG13_2P_64x32_c2.lef ihp/maglef/RM_IHPSG13_2P_64x32_c2.mag
+python3 ihp/check_magic_drc.py ihp/runs/<run>
 ```
+
+Background: IHP-Open-PDK [issue 794](https://github.com/IHP-GmbH/IHP-Open-PDK/issues/794),
+[issue 1024](https://github.com/IHP-GmbH/IHP-Open-PDK/issues/1024) and
+[pull request 1421](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1421).

@@ -52,7 +52,16 @@ PDN_MACRO_CONNECTIONS:
 PDN_CFG: dir::pdn_cfg.tcl
 PDN_VPITCH: 30       # at least two VPWR/VGND pairs over the 75 um wide SRAM
 
-# Magic reports 49,570 errors inside IHP's SRAM (see IHP-Open-PDK issue 794), so its DRC sees
-# only the SRAM's outline. KLayout's DRC still checks the full layout. See README.md.
-MAGIC_DRC_MAGLEFS:
-  - dir::maglef/RM_IHPSG13_2P_64x32_c2.mag
+# Magic misreads IHP's SRAM unless these cells are flattened first. Same list as the PDK's
+# libs.tech/magic/read_sram_gds.tcl, plus *_BITKIT_CORNER for two-port SRAMs
+# (IHP-Open-PDK pull request 1421).
+MAGIC_GDS_FLATGLOB:
+  - "lvsres_*"
+  - "*_CELL_SUB"
+  - "VIA_M1_*"
+  - "VIA_M2_*"
+  - "RSC_*"
+  - "*_CELL_CORNER"
+  - "*_BITKIT_CORNER"
+# Judged by check_magic_drc.py instead, which accepts only known errors inside the SRAM
+ERROR_ON_MAGIC_DRC: false
