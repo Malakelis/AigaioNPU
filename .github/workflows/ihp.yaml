@@ -1,0 +1,92 @@
+name: ihp
+
+# Open-source RTL-to-GDS for the SRAM-fed core on IHP SG13G2 (see ihp/README.md)
+on:
+  push:
+    paths:
+      - 'ihp/**'
+      - 'src/**'
+      - 'test/ihp_core/**'
+      - 'third_party/ihp-sg13g2-sram/**'
+      - '.github/workflows/ihp.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LIBRELANE_VERSION: 3.1.0
+  IHP_PDK_COMMIT: e73adb4045731ddec21634146d536380057f6a26
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - name: SRAM FIFO tests
+        working-directory: test/ihp_core
+        run: |
+          make COCOTB_TOPLEVEL=aigaio_sram_fifo COCOTB_TEST_MODULES=test_sram_fifo
+          python -m cocotb_tools.check_results results.xml
+      - name: SRAM-fed core tests
+        working-directory: test/ihp_core
+        run: |
+          make
+          python -m cocotb_tools.check_results results.xml
+
+  layout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install librelane==$LIBRELANE_VERSION
+      - name: Check that the SRAM simulation model matches LibreLane's PDK
+        run: |
+          python - <<'PY'
+          import os, pathlib, librelane
+          pins = (pathlib.Path(librelane.__file__).parent / "pdk_hashes.yaml").read_text()
+          assert os.environ["IHP_PDK_COMMIT"] in pins, pins
+          PY
+      - name: Cache the PDK
+        uses: actions/cache@v4
+        with:
+          path: ~/.ciel
+          key: ciel-ihp-sg13g2-${{ env.IHP_PDK_COMMIT }}
+      - name: RTL to GDS, with DRC and LVS
+        run: >
+          python -m librelane --docker-no-tty --dockerized
+          --pdk ihp-sg13g2 --run-tag ci ihp/config.yaml
+      - name: Summary
+        if: always()
+        run: |
+          python - >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json, pathlib
+          run = pathlib.Path("ihp/runs/ci")
+          states = sorted(run.glob("*/state_out.json"), key=lambda p: int(p.parent.name.split("-")[0]))
+          if not states:
+              raise SystemExit("No steps finished")
+          m = json.loads(states[-1].read_text()).get("metrics", {})
+          print(f"Last step: `{states[-1].parent.name}`\n\n| Metric | Value |\n|---|---|")
+          for k in ("design__die__area", "design__instance__area__stdcell", "design__instance__area__macros",
+                    "timing__setup__ws", "timing__hold__ws", "timing__setup_vio__count", "timing__hold_vio__count",
+                    "route__drc_errors", "magic__drc_error__count", "klayout__drc_error__count",
+                    "magic__illegal_overlap__count", "design__lvs_error__count",
+                    "design__power_grid_violation__count", "design__xor_difference__count",
+                    "antenna__violating__nets"):
+              print(f"| {k} | {m.get(k, 'not reached')} |")
+          PY
+      - name: Upload the full run
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ihp-layout
+          path: ihp/runs/ci
+          if-no-files-found: warn

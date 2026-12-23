@@ -1,0 +1,53 @@
+# LibreLane layout of the SRAM-fed AigaioNPU core on IHP SG13G2.
+# Run from the repo root:
+#   librelane --dockerized --pdk ihp-sg13g2 ihp/config.yaml
+
+DESIGN_NAME: aigaio_core_ihp
+VERILOG_FILES:
+  - dir::../src/ihp/aigaio_core_ihp.v
+  - dir::../src/ihp/aigaio_feeder.v
+  - dir::../src/ihp/aigaio_sram_fifo.v
+  - dir::../src/aigaio_array_mx.v
+  - dir::../src/aigaio_pe_mx.v
+
+CLOCK_PORT: clk
+CLOCK_PERIOD: 20   # 50 MHz
+
+# IHP's SRAM model only reads cleanly in its functional form
+VERILOG_DEFINES:
+  - FUNCTIONAL
+
+# Floorplan (um): logic on the left, SRAM standing upright on the right.
+# Orientation E turns the SRAM's pins toward the logic, and turns its Metal4 power
+# straps horizontal so that they cross the vertical TopMetal1 grid.
+FP_SIZING: absolute
+DIE_AREA: [0, 0, 215, 760]
+PL_TARGET_DENSITY_PCT: 60
+IO_PIN_ORDER_CFG: dir::pin_order.cfg
+
+MACROS:
+  RM_IHPSG13_2P_64x32_c2:
+    gds:
+      - pdk_dir::libs.ref/sg13g2_sram/gds/RM_IHPSG13_2P_64x32_c2.gds
+    lef:
+      - pdk_dir::libs.ref/sg13g2_sram/lef/RM_IHPSG13_2P_64x32_c2.lef
+    nl:
+      - pdk_dir::libs.ref/sg13g2_sram/verilog/RM_IHPSG13_2P_64x32_c2.v
+    lib:
+      nom_typ_1p20V_25C:
+        - pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_2P_64x32_c2_typ_1p20V_25C.lib
+      nom_fast_1p32V_m40C:   # IHP characterises the SRAM at -55C, not -40C
+        - pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_2P_64x32_c2_fast_1p32V_m55C.lib
+      nom_slow_1p08V_125C:
+        - pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_2P_64x32_c2_slow_1p08V_125C.lib
+    instances:
+      fifo.u_sram:
+        location: [130, 28]
+        orientation: E
+
+# Power. The SRAM has separate array and periphery supplies; both go to VPWR.
+PDN_MACRO_CONNECTIONS:
+  - "fifo.u_sram VPWR VGND VDD! VSS!"
+  - "fifo.u_sram VPWR VGND VDDARRAY! VSS!"
+PDN_CFG: dir::pdn_cfg.tcl
+PDN_VPITCH: 30       # at least two VPWR/VGND pairs over the 75 um wide SRAM
