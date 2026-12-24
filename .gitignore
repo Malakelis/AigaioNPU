@@ -17,3 +17,10 @@ test/*/sim_build
 test/*/results.xml
 test/*/__pycache__/
 GDS_logs/
+
+# NPU test outputs
+npu/test/sim_build/
+npu/test/results.xml
+npu/test/logs/
+__pycache__/
+.pytest_cache/

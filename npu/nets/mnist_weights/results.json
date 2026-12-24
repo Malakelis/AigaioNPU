@@ -1,0 +1,35 @@
+{
+ "float": {
+  "accuracy": 99.11999999999999
+ },
+ "INT8": {
+  "accuracy": 99.09,
+  "clocks": 16299,
+  "multiplications": 970752
+ },
+ "MXINT8": {
+  "accuracy": 99.06,
+  "clocks": 16891,
+  "multiplications": 970752
+ },
+ "INT4": {
+  "accuracy": 98.95,
+  "clocks": 16299,
+  "multiplications": 970752
+ },
+ "MXINT4": {
+  "accuracy": 99.11,
+  "clocks": 16891,
+  "multiplications": 970752
+ },
+ "FP4": {
+  "accuracy": 99.07000000000001,
+  "clocks": 16299,
+  "multiplications": 970752
+ },
+ "MXFP4": {
+  "accuracy": 99.03999999999999,
+  "clocks": 16891,
+  "multiplications": 970752
+ }
+}

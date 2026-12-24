@@ -18,7 +18,8 @@
  * multiplication per clock is nearly free. That is where the factor 16 comes from.
  *
  * a_ofs and w_ofs are the block-exponent offsets of the activation's and the weight's
- * MX block. They stay 0 for plain integer types.
+ * MX block. They stay 0 for plain integer types. Each PE keeps their sum: it arrives long
+ * before it is needed, so neither the way across the array nor the addition costs time.
  *
  * There is no reset: `first` starts a new total, and the sequencer only reads totals
  * that it has started.
@@ -32,6 +33,7 @@ module aigaio_npu_pe #(
 ) (
     input  wire             clk_mul,   // clock of the product register
     input  wire             clk_acc,   // clock of the total
+    input  wire             clk_ofs,   // clock of the shift
     input  wire             mode4,
     input  wire [9:0]       a,         // {s1, s0, m1, m0}
     input  wire [9:0]       w,         // the same, 4-bit weights swapped. 8-bit: at most 128
@@ -85,7 +87,8 @@ module aigaio_npu_pe #(
   // ---- Scale by the block exponents ----
 
   // Shifting copies of neg_q in keeps ~x + 1 correct
-  wire [3:0]  shift = a_ofs + w_ofs;
+  reg  [3:0]  shift;
+  always @(posedge clk_ofs) shift <= a_ofs + w_ofs;
   wire [16:0] by1 = shift[0] ? {product_q, neg_q} : {product_q[15], product_q};
   wire [18:0] by2 = shift[1] ? {by1, {2{neg_q}}}  : {{2{by1[16]}}, by1};
   wire [22:0] by4 = shift[2] ? {by2, {4{neg_q}}}  : {{4{by2[18]}}, by2};
@@ -96,7 +99,7 @@ module aigaio_npu_pe #(
   wire [31:0]      addend = {by8[30], by8};
   wire [ACC_W-1:0] next;
   wire             next_c;
-  aigaio_npu_add #(.W(ACC_W)) u_acc (
+  aigaio_npu_add_fast #(.W(ACC_W), .G(7)) u_acc (
       .a(acc & {ACC_W{~first}}), .b(addend[ACC_W-1:0]), .ci(neg_q), .s(next), .co(next_c));
 
   always @(posedge clk_acc) acc <= next;

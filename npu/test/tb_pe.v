@@ -9,20 +9,20 @@
 `default_nettype none
 
 module tb_pe;
-  reg         clk_mul = 0, clk_acc = 0;
+  reg         clk_mul = 0, clk_acc = 0, clk_ofs = 0;
   reg  [2:0]  a_type, w_type;
   reg  [7:0]  a_byte, w_byte;
   reg         first;
   reg  [2:0]  a_ofs, w_ofs;
   wire [9:0]  a, w;
-  wire signed [31:0] acc;
+  wire signed [27:0] acc;                      // as wide as on the chip
 
   wire        wide = w_type[2] & ~a_type[2];   // 4-bit weights with 8-bit activations
   reg         half;
 
   aigaio_npu_decode u_a (.dtype(a_type), .wide(1'b0), .half(1'b0), .swap(1'b0), .zero(1'b0), .data(a_byte), .q(a));
   aigaio_npu_decode u_w (.dtype(w_type), .wide(wide), .half(half), .swap(1'b1), .zero(1'b0), .data(w_byte), .q(w));
-  aigaio_npu_pe #(.ACC_W(32)) u_pe (.clk_mul(clk_mul), .clk_acc(clk_acc), .mode4(a_type[2]), .a(a), .w(w),
+  aigaio_npu_pe #(.ACC_W(28)) u_pe (.clk_mul(clk_mul), .clk_acc(clk_acc), .clk_ofs(clk_ofs), .mode4(a_type[2]), .a(a), .w(w),
                           .first(first), .a_ofs(a_ofs), .w_ofs(w_ofs), .acc(acc));
 
   // The value of one element, times 2 for FP4 (worked out from the E2M1 definition)
@@ -54,10 +54,11 @@ module tb_pe;
 
   integer i, k, n, want, errors, checks;
 
-  // One beat: clock the product register, then the total
+  // One beat: clock the product register, then the shift, then the total
   task tick;
     begin
       #1 clk_mul = 1; #1 clk_mul = 0;
+      #1 clk_ofs = 1; #1 clk_ofs = 0;
       #1 clk_acc = 1; #1 clk_acc = 0;
     end
   endtask
@@ -70,7 +71,7 @@ module tb_pe;
         tick;
         want = beat(ta, tw, a_byte, w_byte, half);
         checks = checks + 1;
-        if (acc !== want) begin
+        if (acc !== want[27:0]) begin
           errors = errors + 1;
           if (errors < 10) $display("type %0d x %0d: %h * %h gave %0d, want %0d", ta, tw, a_byte, w_byte, acc, want);
         end
@@ -88,7 +89,7 @@ module tb_pe;
         tick;
         want = want + (beat(ta, tw, a_byte, w_byte, half) <<< ({1'b0, a_ofs} + w_ofs));
         checks = checks + 1;
-        if (acc !== want) begin
+        if (acc !== want[27:0]) begin
           errors = errors + 1;
           if (errors < 10) $display("run %0d beat %0d: total %0d, want %0d", n, k, acc, want);
         end

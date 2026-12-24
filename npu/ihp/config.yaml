@@ -1,0 +1,117 @@
+# LibreLane layout of the AigaioNPU 8x8 chip on IHP SG13G2.
+# SPDX-License-Identifier: Apache-2.0
+# Run from the repo root:
+#   librelane --dockerized --pdk ihp-sg13g2 npu/ihp/config.yaml
+meta:
+  version: 3
+  flow: Chip
+
+DESIGN_NAME: aigaio_npu_chip
+VERILOG_FILES:
+  - dir::../rtl/*.v
+  - dir::../chip/*.v
+VERILOG_DEFINES:
+  - AIGAIO_IHP_CELLS     # IHP's SRAM and clock-gate cells instead of the simulation models
+  - FUNCTIONAL           # IHP's SRAM model only reads cleanly in its functional form
+
+# ---- Clocks (chip.sdc has the host port's clock) ----
+CLOCK_PORT: clk_PAD
+CLOCK_NET: [clk_pad/p2c, io_clk_pad/p2c]
+CLOCK_PERIOD: 10         # 100 MHz
+PNR_SDC_FILE: dir::chip.sdc
+SIGNOFF_SDC_FILE: dir::chip.sdc
+FALLBACK_SDC: dir::chip.sdc
+# Place for the slow corner, repair timing at all three. (LibreLane 3.1.0 stops with STA-0103
+# in its timing reports between the steps if PNR_CORNERS has more than one.)
+PNR_CORNERS: [nom_slow_1p08V_125C]
+RSZ_CORNERS: [nom_slow_1p08V_125C, nom_typ_1p20V_25C, nom_fast_1p32V_m40C]
+# No delay buffers in front of the SRAMs. CTS puts too many there, the SRAM clock comes late and
+# thousands of hold buffers follow. An early SRAM clock is what we want: the SRAM needs its
+# inputs held for 1 ns, and reading it is the slowest step.
+CTS_DELAY_BUFFER_DERATE_PCT: 0
+CTS_OBSTRUCTION_AWARE: true
+PL_RESIZER_HOLD_SLACK_MARGIN: 0.05
+# Repair once more after global routing, when the real wire lengths are known
+RUN_POST_GRT_DESIGN_REPAIR: true
+RUN_POST_GRT_RESIZER_TIMING: true
+
+# ---- Synthesis ----
+# Smaller than LibreLane's own recipes. It adds no buffers: ABC does not know where the cells
+# will be and builds long chains (22 buffers in a row), OpenROAD does it well after placement.
+SYNTH_ABC_STRATEGY_SCRIPT: dir::abc_area.script
+# Many pins on little width: where these stand side by side, the router finds no way in
+EXTRA_EXCLUDED_CELLS: [sg13g2_a221oi_1, sg13g2_nor3_1, sg13g2_nor4_1, sg13g2_nor4_2]
+DESIGN_REPAIR_TIE_FANOUT: false     # share_ties.tcl does the opposite
+
+# ---- Floorplan (um): 4.986 mm2, the limit is 5 ----
+# Two SRAMs along the bottom, two along the top, all pins towards the logic in the middle.
+FP_SIZING: absolute
+DIE_AREA: [0, 0, 2330, 2140]
+CORE_AREA: [365, 365, 1965, 1775]
+
+MACROS:
+  RM_IHPSG13_1P_1024x64_c2_bm_bist:
+    gds:
+      - pdk_dir::libs.ref/sg13g2_sram/gds/RM_IHPSG13_1P_1024x64_c2_bm_bist.gds
+    lef:
+      - pdk_dir::libs.ref/sg13g2_sram/lef/RM_IHPSG13_1P_1024x64_c2_bm_bist.lef
+    vh:
+      - pdk_dir::libs.ref/sg13g2_sram/verilog/RM_IHPSG13_1P_1024x64_c2_bm_bist.v
+      - pdk_dir::libs.ref/sg13g2_sram/verilog/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+    lib:
+      "*_typ_1p20V_25C":
+        - pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_1P_1024x64_c2_bm_bist_typ_1p20V_25C.lib
+      "*_fast_1p32V_m40C":   # IHP characterises the SRAM at -55C, not -40C
+        - pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_1P_1024x64_c2_bm_bist_fast_1p32V_m55C.lib
+      "*_slow_1p08V_125C":
+        - pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_1P_1024x64_c2_bm_bist_slow_1p08V_125C.lib
+    instances:
+      u_soc.u_npu.u_memory.u_bank0.u_macro: {location: [375, 367], orientation: MX}
+      u_soc.u_npu.u_memory.u_bank1.u_macro: {location: [1170.52, 367], orientation: MX}
+      u_soc.u_npu.u_memory.u_bank2.u_macro: {location: [375, 1436.54], orientation: N}
+      u_soc.u_npu.u_memory.u_bank3.u_macro: {location: [1170.52, 1436.54], orientation: N}
+
+# ---- Pads, 10 per side. South and north run left to right, east and west bottom to top. ----
+PAD_SPACING_MULTIPLE: 2
+PAD_BONDPAD_NAME: bondpad_70x70_novias
+EXTRA_GDS: [dir::../../third_party/ihp-sg13g2-bondpad/bondpad_70x70_novias.gds]
+EXTRA_LEFS: [dir::../../third_party/ihp-sg13g2-bondpad/bondpad_70x70_novias.lef]
+IGNORE_DISCONNECTED_MODULES: [bondpad_70x70_novias]
+PAD_SOUTH: [in_data4_pad, in_data5_pad, in_data6_pad, iovdd0_pad, vdd0_pad, vss0_pad, iovss0_pad, in_data7_pad, in_valid_pad, in_ready_pad]
+PAD_EAST: [out_data0_pad, out_data1_pad, out_data2_pad, iovdd1_pad, vdd1_pad, vss1_pad, iovss1_pad, out_data3_pad, out_data4_pad, out_data5_pad]
+PAD_NORTH: [busy_pad, out_ready_pad, out_valid_pad, iovdd2_pad, vdd2_pad, vss2_pad, iovss2_pad, out_data7_pad, out_data6_pad, rst_n_pad]
+PAD_WEST: [in_data3_pad, in_data2_pad, in_data1_pad, iovdd3_pad, vdd3_pad, vss3_pad, iovss3_pad, in_data0_pad, io_clk_pad, clk_pad]
+
+# ---- Power ----
+VDD_NETS: [VDD]
+GND_NETS: [VSS]
+PDN_CFG: dir::pdn_cfg.tcl
+PDN_CORE_RING: true
+PDN_CORE_RING_VWIDTH: 15
+PDN_CORE_RING_HWIDTH: 15
+PDN_CORE_RING_VSPACING: 5
+PDN_CORE_RING_HSPACING: 5
+PDN_CORE_RING_CONNECT_TO_PADS: true
+PDN_ENABLE_PINS: false
+MAGIC_EXT_UNIQUE: notopports     # several power pads for one supply
+# The SRAMs have separate array and periphery supplies. Both go to VDD.
+PDN_MACRO_CONNECTIONS:
+  - "u_soc.u_npu.u_memory.u_bank0.u_macro VDD VSS VDDARRAY! VSS!"
+  - "u_soc.u_npu.u_memory.u_bank0.u_macro VDD VSS VDD! VSS!"
+  - "u_soc.u_npu.u_memory.u_bank1.u_macro VDD VSS VDDARRAY! VSS!"
+  - "u_soc.u_npu.u_memory.u_bank1.u_macro VDD VSS VDD! VSS!"
+  - "u_soc.u_npu.u_memory.u_bank2.u_macro VDD VSS VDDARRAY! VSS!"
+  - "u_soc.u_npu.u_memory.u_bank2.u_macro VDD VSS VDD! VSS!"
+  - "u_soc.u_npu.u_memory.u_bank3.u_macro VDD VSS VDDARRAY! VSS!"
+  - "u_soc.u_npu.u_memory.u_bank3.u_macro VDD VSS VDD! VSS!"
+
+# ---- Sign-off ----
+PRIMARY_GDSII_STREAMOUT_TOOL: klayout
+# Magic misreads IHP's SRAM unless these cells are flattened first (see ihp/config.yaml)
+MAGIC_GDS_FLATGLOB:
+  - "lvsres_*"
+  - "*_CELL_SUB"
+  - "VIA_M1_*"
+  - "VIA_M2_*"
+  - "RSC_*"
+  - "*_CELL_CORNER"

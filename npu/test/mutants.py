@@ -26,7 +26,7 @@ MUTANTS = [
     ("pe", ".b(p10 ^ {8{flip}})", ".b(p10)", "4-bit mode: sign of the second product lost"),
     ("pe", ".ci(flip), .s(mid)", ".ci(1'b0), .s(mid)", "4-bit mode: negation off by one"),
     ("pe", "{by2, {4{neg_q}}}", "{by2, 4'd0}", "shifting a negative product fills in zeros"),
-    ("pe", "wire [3:0]  shift = a_ofs + w_ofs;", "wire [2:0]  s = a_ofs + w_ofs; wire [3:0] shift = s;", "sum of the scales cut to 3 bits"),
+    ("pe", "shift <= a_ofs + w_ofs;", "shift <= {1'b0, a_ofs + w_ofs};", "sum of the scales cut to 3 bits"),
     ("pe", ".ci(neg_q), .s(next)", ".ci(1'b0), .s(next)", "negative products off by one"),
     ("array", ".en(acc_en[i])", ".en(mul_en[i])", "accumulator clocked one beat early"),
     ("array", ".w_ofs(w_ofs[3*j+:3])", ".w_ofs(w_ofs[3*i+:3])", "weight scale taken from the wrong column"),
@@ -34,7 +34,10 @@ MUTANTS = [
     ("operands", ".zero(~in_image[i] | a_flush[i])", ".zero(~in_image[i])", "blocks below the reference are not dropped"),
     ("operands", ".zero(w_flush[i])", ".zero(1'b0)", "the same for weights"),
     ("operands", "|a_next[10*i+:8]", "|a_next[10*i+:4]", "zero check misses the upper half"),
-    ("operands", ".en(hdr_q), .gclk(clk_ofs)", ".en(hdr), .gclk(clk_ofs)", "block scales arrive one beat early"),
+    ("operands", "ofs_en <= hdr;", "ofs_en <= hdr & ~clr;", "the array keeps the scales of the previous layer"),
+    ("arith", "c0 | (c1 & c[k])", "c0", "carry lost behind a group of ones"),
+    ("arith", "c[k] ? s1 : s0", "s0", "carry into a group lost"),
+    ("output", "{7'd0, prm_3} << col_3", "{7'd0, prm_3} << col_4", "previous column read out"),
     ("operands", "a_mx & ~clr & in_image[i]", "a_mx & in_image[i]", "scales of the previous layer kept"),
     ("round", "mag >= 5'd10", "mag >= 5'd11", "FP4 rounds 2.5 down"),
     ("round", "| {8{~neg & ~fits_9}}", "", "UINT8 wraps instead of saturating"),
@@ -67,7 +70,7 @@ def try_mutant(m):
     name, old, new, what = m
     with tempfile.TemporaryDirectory() as tmp:
         copy = pathlib.Path(tmp) / "npu"
-        shutil.copytree(NPU, copy, ignore=shutil.ignore_patterns("sim_build", "__pycache__", "results.xml"))
+        shutil.copytree(NPU, copy, ignore=shutil.ignore_patterns("runs", "sim_build", "__pycache__", "results.xml"))
         path = copy / "rtl" / ("aigaio_npu.v" if name == "top" else f"aigaio_npu_{name}.v")
         text = path.read_text()
         assert text.count(old) == 1, f"{name}: {old!r} occurs {text.count(old)} times"

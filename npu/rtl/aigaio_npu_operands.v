@@ -41,10 +41,11 @@ module aigaio_npu_operands (
     input  wire              half,      // which 4-bit weight, with 8-bit activations
 
     // To the array
-    output reg  [79:0]       a,
-    output reg  [79:0]       w,
+    output wire [159:0]      a,         // two copies: for columns 0-3 and 4-7
+    output wire [319:0]      w,         // four copies, for two rows each
     output reg  [7:0]        a_live,    // lanes whose activation is not zero
-    output reg  [23:0]       a_ofs,     // in step with the products, one clock after a and w
+    output reg               ofs_en,    // new block scales for the array, one clock after hdr:
+    output reg  [23:0]       a_ofs,
     output reg  [23:0]       w_ofs,
     output wire              too_big
 );
@@ -57,7 +58,6 @@ module aigaio_npu_operands (
   wire [7:0]  a_live_next;
   wire [23:0] a_ofs_next, w_ofs_next;
   wire [7:0]  a_low, w_low, a_high, w_high;
-  reg  [23:0] a_ofs_q, w_ofs_q;
   reg  [7:0]  a_flush, w_flush;
 
   genvar i;
@@ -94,31 +94,34 @@ module aigaio_npu_operands (
   assign too_big = hdr & (|a_high | |w_high);
 
   // The scales of a block arrive while the previous block's last product is still on its
-  // way to the accumulators, so they wait one clock.
-  reg hdr_q;
-  always @(posedge clk) hdr_q <= hdr;
+  // way to the accumulators, so the array takes them one clock later.
+  always @(posedge clk) ofs_en <= hdr;
 
-  wire clk_mac, clk_hdr, clk_ofs;
+  wire clk_mac, clk_hdr;
   aigaio_npu_clkgate u_gate_mac (.clk(clk), .en(mac),   .gclk(clk_mac));
   aigaio_npu_clkgate u_gate_hdr (.clk(clk), .en(hdr),   .gclk(clk_hdr));
-  aigaio_npu_clkgate u_gate_ofs (.clk(clk), .en(hdr_q), .gclk(clk_ofs));
 
-  always @(posedge clk_mac) begin
-    a      <= a_next;
-    w      <= w_next;
-    a_live <= a_live_next;
-  end
+  always @(posedge clk_mac) a_live <= a_live_next;
+
+  // An operand goes to 8 PEs. The copies keep the wires short and fast.
+  generate
+    for (i = 0; i < 4; i = i + 1) begin : copy
+      (* keep *) reg [79:0] w_q;
+      always @(posedge clk_mac) w_q <= w_next;
+      assign w[80*i+:80] = w_q;
+      if (i < 2) begin : of_a
+        (* keep *) reg [79:0] a_q;
+        always @(posedge clk_mac) a_q <= a_next;
+        assign a[80*i+:80] = a_q;
+      end
+    end
+  endgenerate
 
   always @(posedge clk_hdr) begin
     a_flush <= a_low;
     w_flush <= w_low;
-    a_ofs_q <= a_ofs_next;
-    w_ofs_q <= w_ofs_next;
-  end
-
-  always @(posedge clk_ofs) begin
-    a_ofs <= a_ofs_q;
-    w_ofs <= w_ofs_q;
+    a_ofs   <= a_ofs_next;
+    w_ofs   <= w_ofs_next;
   end
 
 endmodule

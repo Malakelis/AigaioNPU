@@ -1,0 +1,96 @@
+name: npu
+
+# Tests and open-source RTL-to-GDS for the AigaioNPU 8x8 chip on IHP SG13G2 (see npu/README.md)
+on:
+  push:
+    paths:
+      - 'npu/**'
+      - 'third_party/ihp-sg13g2-bondpad/**'
+      - '.github/workflows/npu.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push replaces a layout that is still running
+concurrency:
+  group: npu-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LIBRELANE_VERSION: 3.1.0
+  IHP_PDK_COMMIT: e73adb4045731ddec21634146d536380057f6a26
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: processing element, run: make pe}
+          - {name: compiler, run: python -m pytest test_compiler.py}
+          - {name: random programs, run: make SEEDS=120}
+          - {name: chip through its pads, run: make CHIP=1}
+          - {name: digit network, run: make COCOTB_TEST_MODULES=test_network}
+          - {name: language model, run: make COCOTB_TEST_MODULES=test_stories}
+          - {name: planted bugs, run: python mutants.py}
+    name: test (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@v6
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: pip install -r npu/test/requirements.txt
+      - name: ${{ matrix.name }}
+        working-directory: npu/test
+        run: |
+          rm -f results.xml
+          ${{ matrix.run }}
+          if [ -f results.xml ]; then python -m cocotb_tools.check_results results.xml; fi
+
+  layout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install librelane==$LIBRELANE_VERSION
+      - name: Check the PDK version
+        run: |
+          python - <<'PY'
+          import os, pathlib, librelane
+          pins = (pathlib.Path(librelane.__file__).parent / "pdk_hashes.yaml").read_text()
+          assert os.environ["IHP_PDK_COMMIT"] in pins, pins
+          PY
+      - name: Cache the PDK
+        uses: actions/cache@v4
+        with:
+          path: ~/.ciel
+          key: ciel-ihp-sg13g2-${{ env.IHP_PDK_COMMIT }}
+      - name: RTL to GDS, with DRC and LVS
+        run: >
+          python -m librelane --docker-no-tty --dockerized
+          --pdk ihp-sg13g2 --run-tag ci npu/ihp/config.yaml
+      - name: Magic DRC, no errors allowed outside the known SRAM ones
+        run: |
+          set -o pipefail
+          python npu/ihp/check_magic_drc.py npu/ihp/runs/ci | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Summary
+        if: always()
+        run: python npu/ihp/summary.py npu/ihp/runs/ci | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload the layout and reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: npu-layout
+          path: |
+            npu/ihp/runs/ci/final
+            npu/ihp/runs/ci/**/*.rpt
+            npu/ihp/runs/ci/**/*.log
+            npu/ihp/runs/ci/resolved.json
+          if-no-files-found: warn

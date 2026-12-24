@@ -84,37 +84,38 @@ module aigaio_npu (
   );
 
   // Operands (stage 2)
-  wire [79:0] a_3, w_3;
+  wire [159:0] a_3;
+  wire [319:0] w_3;
   wire [7:0]  a_live_3;
-  wire [23:0] a_ofs_4, w_ofs_4;
+  wire        ofs_en_3;
+  wire [23:0] a_ofs_3, w_ofs_3;
 
   aigaio_npu_operands u_operands (
       .clk(clk),
       .a_type(a_type), .w_type(w_type), .a_mx(a_mx), .w_mx(w_mx), .a_ref(a_ref), .w_ref(w_ref),
       .a_word(a_word), .w_word(w_word),
       .mac(mac_2), .hdr(hdr_2), .clr(clr_2), .a_zero(a_zero_2), .lane(lane_2), .half(half_2),
-      .a(a_3), .w(w_3), .a_live(a_live_3), .a_ofs(a_ofs_4), .w_ofs(w_ofs_4), .too_big(too_big)
+      .a(a_3), .w(w_3), .a_live(a_live_3), .ofs_en(ofs_en_3), .a_ofs(a_ofs_3), .w_ofs(w_ofs_3), .too_big(too_big)
   );
 
   // Array (stages 3 and 4). The first beat of a pass always counts, because it clears the totals.
-  reg        mac_3, first_3, first_4;
+  reg        mac_3, first_3;
   reg  [7:0] acc_en_4;
   wire [7:0] mul_en_3 = {8{mac_3}} & (a_live_3 | {8{first_3}});
   always @(posedge clk) begin
     mac_3    <= rst_n & mac_2;
     first_3  <= first_2;
     acc_en_4 <= {8{rst_n}} & mul_en_3;
-    first_4  <= first_3;
   end
 
-  wire [7:0]         col_sel_4;
+  wire [7:0]         col_sel_3;
   wire [8*ACC_W-1:0] col_4;
 
   aigaio_npu_array #(.ACC_W(ACC_W)) u_array (
       .clk(clk), .mode4(a_type[2]),
       .a(a_3), .w(w_3), .mul_en(mul_en_3),
-      .acc_en(acc_en_4), .first(first_4), .a_ofs(a_ofs_4), .w_ofs(w_ofs_4),
-      .col_sel(col_sel_4), .col(col_4)
+      .acc_en(acc_en_4), .first(first_3), .ofs_en(ofs_en_3), .a_ofs(a_ofs_3), .w_ofs(w_ofs_3),
+      .col_sel(col_sel_3), .col(col_4)
   );
 
   // Output (stages 2 to 6)
@@ -122,7 +123,7 @@ module aigaio_npu (
       .clk(clk), .rst_n(rst_n),
       .o_type(o_type), .o_base(o_base), .start(layer_start),
       .w_word(w_word), .prm(prm_2), .prm_col(prm_col_2),
-      .col_sel(col_sel_4), .col(col_4),
+      .col_sel(col_sel_3), .col(col_4),
       .o_we(o_we), .o_addr(o_addr), .o_data(o_data)
   );
 
